@@ -2154,34 +2154,19 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
     }
 
     public void undoTransaction(final Long transactionId) {
-
-        SavingsAccountTransaction transactionToUndo = null;
-        for (final SavingsAccountTransaction transaction : this.transactions) {
-            if (transaction.isIdentifiedBy(transactionId)) {
-                transactionToUndo = transaction;
-            }
-        }
-
-        if (transactionToUndo == null) {
-            throw new SavingsAccountTransactionNotFoundException(this.getId(), transactionId);
-        }
-
-        validateAttemptToUndoTransferRelatedTransactions(transactionToUndo);
-        validateActivityNotBeforeClientOrGroupTransferDate(SavingsEvent.SAVINGS_UNDO_TRANSACTION, transactionToUndo.getTransactionDate());
-        transactionToUndo.reverse();
-        if (transactionToUndo.isChargeTransaction() || transactionToUndo.isWaiveCharge()) {
-            // undo charge
-            final Set<SavingsAccountChargePaidBy> chargesPaidBy = transactionToUndo.getSavingsAccountChargesPaid();
-            for (final SavingsAccountChargePaidBy savingsAccountChargePaidBy : chargesPaidBy) {
-                undoChargeTransaction(transactionToUndo, savingsAccountChargePaidBy.getSavingsAccountCharge());
-            }
-        }
+        final SavingsAccountTransaction transactionToUndo = findTransactionById(this.transactions, transactionId);
+        undoTransaction(transactionToUndo);
     }
 
     public void undoSavingsTransaction(final Long transactionId) {
+        final SavingsAccountTransaction transactionToUndo = findTransactionById(this.savingsAccountTransactions, transactionId);
+        undoTransaction(transactionToUndo);
+    }
 
+    private SavingsAccountTransaction findTransactionById(final Collection<SavingsAccountTransaction> transactions,
+            final Long transactionId) {
         SavingsAccountTransaction transactionToUndo = null;
-        for (final SavingsAccountTransaction transaction : this.savingsAccountTransactions) {
+        for (final SavingsAccountTransaction transaction : transactions) {
             if (transaction.isIdentifiedBy(transactionId)) {
                 transactionToUndo = transaction;
             }
@@ -2190,17 +2175,7 @@ public class SavingsAccount extends AbstractAuditableWithUTCDateTimeCustom<Long>
         if (transactionToUndo == null) {
             throw new SavingsAccountTransactionNotFoundException(this.getId(), transactionId);
         }
-
-        validateAttemptToUndoTransferRelatedTransactions(transactionToUndo);
-        validateActivityNotBeforeClientOrGroupTransferDate(SavingsEvent.SAVINGS_UNDO_TRANSACTION, transactionToUndo.getTransactionDate());
-        transactionToUndo.reverse();
-        if (transactionToUndo.isChargeTransaction() || transactionToUndo.isWaiveCharge()) {
-            // undo charge
-            final Set<SavingsAccountChargePaidBy> chargesPaidBy = transactionToUndo.getSavingsAccountChargesPaid();
-            for (final SavingsAccountChargePaidBy savingsAccountChargePaidBy : chargesPaidBy) {
-                undoChargeTransaction(transactionToUndo, savingsAccountChargePaidBy.getSavingsAccountCharge());
-            }
-        }
+        return transactionToUndo;
     }
 
     public void undoTransaction(final SavingsAccountTransaction transactionToUndo) {
